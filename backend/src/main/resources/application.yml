@@ -1,0 +1,123 @@
+spring:
+  application:
+    name: logitrack-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:logitrack_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&connectionTimeZone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 4
+      connection-timeout: 20000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: ${MAX_FILE_SIZE_MB:5}MB
+      max-request-size: 10MB
+
+  mail:
+    host: ${SMTP_HOST:${MAIL_HOST:smtp.gmail.com}}
+    port: ${SMTP_PORT:${MAIL_PORT:587}}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_APP_PASSWORD:${MAIL_PASSWORD:}}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:true}
+          starttls:
+            enable: ${SMTP_STARTTLS:true}
+            required: ${SMTP_STARTTLS:true}
+          connectiontimeout: 8000
+          timeout: 10000
+          writetimeout: 10000
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+    include-binding-errors: always
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+app:
+  jwt:
+    access-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  ai:
+    base-url: ${AI_SERVICE_URL:http://localhost:8000}
+    api-key: ${AI_INTERNAL_API_KEY:dev-internal-ai-key-logitrack-2026}
+  upload:
+    dir: ${FILE_UPLOAD_DIR:./uploads}
+  mail:
+    enabled: ${MAIL_ENABLED:true}
+    from: ${MAIL_FROM:}
+  sms:
+    enabled: ${SMS_ENABLED:false}
+    provider: ${SMS_PROVIDER:TWILIO}
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      from-number: ${TWILIO_FROM_NUMBER:}
+      base-url: ${TWILIO_API_BASE_URL:https://api.twilio.com}
+    fast2sms:
+      api-key: ${FAST2SMS_API_KEY:}
+      route: ${FAST2SMS_ROUTE:otp}
+      sender-id: ${SMS_SENDER_ID:}
+      dlt-template-id: ${SMS_DLT_TEMPLATE_ID:}
+      api-url: ${FAST2SMS_API_URL:https://www.fast2sms.com/dev/bulkV2}
+  otp:
+    expiry-minutes: ${OTP_EXPIRY_MINUTES:5}
+    max-attempts: ${MAX_OTP_ATTEMPTS:5}
+    resend-cooldown-seconds: ${OTP_RESEND_COOLDOWN_SECONDS:60}
+    max-sends-per-hour: ${OTP_MAX_SENDS_PER_HOUR:5}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  osrm:
+    base-url: ${OSRM_BASE_URL:https://router.project-osrm.org}
+  geo:
+    zippopotam-url: ${GEO_ZIPPOPOTAM_URL:https://api.zippopotam.us/IN}
+    indiapost-url: ${GEO_INDIAPOST_URL:https://api.postalpincode.in/pincode}
+    nominatim-url: ${GEO_NOMINATIM_URL:https://nominatim.openstreetmap.org}
+    api-key: ${GEO_API_KEY:}
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:logitrack_rzp_webhook_secret_2026}
+    currency: ${RAZORPAY_CURRENCY:INR}
+    base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  health:
+    mail:
+      enabled: ${MAIL_ENABLED:false}
+
+

@@ -1,0 +1,50 @@
+spring:
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:h2:mem:logitrack_test_db;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: false
+
+app:
+  jwt:
+    secret: dGVzdFNlY3JldEtleUZvckxvZ2lUcmFja0ludGVncmF0aW9uVGVzdFN1aXRlTWluaW11bTUxMkJpdHNMb25nMjAyNiE=
+    access-expiration-ms: 900000
+    refresh-expiration-ms: 604800000
+  ai:
+    base-url: http://localhost:18089
+    api-key: test-ai-key
+  upload:
+    dir: ./target/test-uploads
+  mail:
+    enabled: false
+  otp:
+    expiry-minutes: 5
+    max-attempts: 5
+    resend-cooldown-seconds: 60
+    max-sends-per-hour: 5
+  cors:
+    allowed-origins: http://localhost:5173
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:logitrack_rzp_webhook_secret_2026}
+    currency: INR
+    base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com}
+  ratelimit:
+    otp-per-minute: 120
+    login-per-minute: 200
+
