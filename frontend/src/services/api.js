@@ -15,13 +15,20 @@ const api = axios.create({
   },
 });
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEYS.ACCESS);
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+export function isJwtExpired(token, skewSeconds = 30) {
+  if (!token || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded));
+    if (typeof payload.exp !== 'number') return false;
+    return payload.exp * 1000 <= Date.now() + skewSeconds * 1000;
+  } catch {
+    return false;
   }
-  return config;
-});
+}
 
 let isRefreshing = false;
 let pendingQueue = [];
@@ -37,6 +44,74 @@ function flushQueue(error, newAccessToken = null) {
   pendingQueue = [];
 }
 
+async function refreshSessionToken() {
+  const refreshToken = localStorage.getItem(TOKEN_KEYS.REFRESH);
+  if (!refreshToken) {
+    clearStoredSession();
+    window.dispatchEvent(new CustomEvent('logitrack:session-expired'));
+    throw new Error('No refresh token available');
+  }
+
+  if (isRefreshing) {
+    return new Promise((resolve, reject) => {
+      pendingQueue.push({ resolve, reject });
+    });
+  }
+
+  isRefreshing = true;
+  try {
+    const res = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
+    const { accessToken, refreshToken: rotatedRefresh, user } = res.data;
+    localStorage.setItem(TOKEN_KEYS.ACCESS, accessToken);
+    localStorage.setItem(TOKEN_KEYS.REFRESH, rotatedRefresh);
+    if (user) {
+      localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(user));
+    }
+    flushQueue(null, accessToken);
+    return accessToken;
+  } catch (refreshErr) {
+    flushQueue(refreshErr, null);
+    clearStoredSession();
+    window.dispatchEvent(new CustomEvent('logitrack:session-expired'));
+    throw refreshErr;
+  } finally {
+    isRefreshing = false;
+  }
+}
+
+api.interceptors.request.use(async (config) => {
+  const url = config?.url || '';
+  const isAuthBypass =
+    url.includes('/auth/login') ||
+    url.includes('/auth/register') ||
+    url.includes('/auth/refresh') ||
+    url.includes('/auth/forgot-password') ||
+    url.includes('/auth/reset-password') ||
+    url.includes('/auth/email-otp') ||
+    url.includes('/auth/otp');
+
+  let token = localStorage.getItem(TOKEN_KEYS.ACCESS);
+  if (token && !isAuthBypass && isJwtExpired(token)) {
+    const hasRefresh = Boolean(localStorage.getItem(TOKEN_KEYS.REFRESH));
+    if (hasRefresh) {
+      try {
+        token = await refreshSessionToken();
+      } catch {
+        token = null;
+      }
+    } else {
+      clearStoredSession();
+      window.dispatchEvent(new CustomEvent('logitrack:session-expired'));
+      token = null;
+    }
+  }
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -49,46 +124,18 @@ api.interceptors.response.use(
       url.includes('/auth/register') ||
       url.includes('/auth/refresh') ||
       url.includes('/auth/forgot-password') ||
-      url.includes('/auth/reset-password');
+      url.includes('/auth/reset-password') ||
+      url.includes('/auth/email-otp') ||
+      url.includes('/auth/otp');
 
     if (status === 401 && !originalRequest._retry && !isAuthEndpoint) {
-      const refreshToken = localStorage.getItem(TOKEN_KEYS.REFRESH);
-      if (!refreshToken) {
-        clearStoredSession();
-        window.dispatchEvent(new CustomEvent('logitrack:session-expired'));
-        return Promise.reject(error);
-      }
-
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          pendingQueue.push({ resolve, reject });
-        }).then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          return api(originalRequest);
-        });
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
-
       try {
-        const res = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
-        const { accessToken, refreshToken: rotatedRefresh, user } = res.data;
-        localStorage.setItem(TOKEN_KEYS.ACCESS, accessToken);
-        localStorage.setItem(TOKEN_KEYS.REFRESH, rotatedRefresh);
-        if (user) {
-          localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(user));
-        }
-        flushQueue(null, accessToken);
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+        const newAccessToken = await refreshSessionToken();
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return api(originalRequest);
       } catch (refreshErr) {
-        flushQueue(refreshErr, null);
-        clearStoredSession();
-        window.dispatchEvent(new CustomEvent('logitrack:session-expired'));
         return Promise.reject(refreshErr);
-      } finally {
-        isRefreshing = false;
       }
     }
 

@@ -12,13 +12,14 @@ app = FastAPI(
 
 allowed_origins = [
     o.strip()
-    for o in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:8080,http://localhost:5173").split(",")
+    for o in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:8080,http://localhost:5173,http://localhost:3000").split(",")
     if o.strip()
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=r"^https://.*\.vercel\.app$|^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -43,6 +44,6 @@ def health_check() -> dict:
 if __name__ == "__main__":
     import uvicorn
 
-    port = int(os.getenv("AI_PORT", "8000"))
+    port = int(os.getenv("PORT", os.getenv("AI_PORT", "8000")))
     uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)
 

@@ -92,7 +92,9 @@ export default function PhoneCountryInput({
   onPhoneChange,
   disabled = false,
   showFormattedPreview = true,
+  theme = 'light',
 }) {
+  const isDark = theme === 'dark';
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const selectedCountry = getCountryByDialCode(countryCode);
@@ -132,18 +134,28 @@ export default function PhoneCountryInput({
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <div className="flex w-full items-stretch rounded-xl border border-slate-300 bg-white focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/20">
+      <div
+        className={`flex w-full items-stretch rounded-xl border transition focus-within:ring-2 ${
+          isDark
+            ? 'border-slate-700/80 bg-slate-950/75 focus-within:border-cyan-400 focus-within:ring-cyan-400/25'
+            : 'border-slate-300 bg-white focus-within:border-blue-600 focus-within:ring-blue-500/20'
+        }`}
+      >
         <button
           type="button"
           disabled={disabled}
           aria-label="Select country code"
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
-          className="flex shrink-0 items-center gap-1.5 rounded-l-xl border-r border-slate-200 bg-slate-50 px-2.5 sm:px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+          className={`flex shrink-0 items-center gap-1.5 rounded-l-xl border-r px-2.5 sm:px-3 py-2 text-xs font-bold disabled:opacity-60 ${
+            isDark
+              ? 'border-slate-700/80 bg-slate-900/90 text-slate-100 hover:bg-slate-800'
+              : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+          }`}
         >
           <CountryFlagSvg iso={selectedCountry.iso} />
           <span>{selectedCountry.dialCode}</span>
-          <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+          <ChevronDown className={`h-3.5 w-3.5 ${isDark ? 'text-cyan-300' : 'text-slate-500'}`} />
         </button>
 
         <input
@@ -156,7 +168,11 @@ export default function PhoneCountryInput({
           onChange={handleInputChange}
           placeholder={selectedCountry.placeholder}
           autoComplete="tel-national"
-          className="w-full min-w-0 rounded-r-xl bg-transparent px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-50"
+          className={`w-full min-w-0 rounded-r-xl bg-transparent px-3 py-2 text-sm focus:outline-none ${
+            isDark
+              ? 'text-white placeholder:text-slate-500 disabled:bg-slate-900'
+              : 'text-slate-900 placeholder:text-slate-400 disabled:bg-slate-50'
+          }`}
         />
       </div>
 
@@ -164,7 +180,9 @@ export default function PhoneCountryInput({
         <ul
           role="listbox"
           aria-label="Country codes"
-          className="absolute left-0 z-30 mt-1.5 max-h-56 w-64 sm:w-72 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+          className={`absolute left-0 z-30 mt-1.5 max-h-56 w-64 sm:w-72 overflow-y-auto rounded-xl border py-1 shadow-xl ${
+            isDark ? 'border-cyan-400/25 bg-[#07142b] text-slate-200' : 'border-slate-200 bg-white'
+          }`}
         >
           {COUNTRY_OPTIONS.map((opt) => {
             const isSelected = opt.dialCode === selectedCountry.dialCode && opt.iso === selectedCountry.iso;
@@ -176,14 +194,22 @@ export default function PhoneCountryInput({
                   aria-selected={isSelected}
                   onClick={() => handleSelectCountry(opt)}
                   className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs transition ${
-                    isSelected ? 'bg-blue-50 font-bold text-blue-700' : 'text-slate-700 hover:bg-slate-50'
+                    isDark
+                      ? isSelected
+                        ? 'bg-cyan-500/20 font-bold text-cyan-200'
+                        : 'text-slate-200 hover:bg-white/5'
+                      : isSelected
+                        ? 'bg-blue-50 font-bold text-blue-700'
+                        : 'text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     <CountryFlagSvg iso={opt.iso} />
                     <span>{opt.name}</span>
                   </span>
-                  <span className="font-mono font-semibold text-slate-500">{opt.dialCode}</span>
+                  <span className={`font-mono font-semibold ${isDark ? 'text-cyan-300/80' : 'text-slate-500'}`}>
+                    {opt.dialCode}
+                  </span>
                 </button>
               </li>
             );
@@ -192,7 +218,7 @@ export default function PhoneCountryInput({
       )}
 
       {showFormattedPreview && validation?.valid && (
-        <p className="mt-1 text-[11px] font-medium text-emerald-700">
+        <p className={`mt-1 text-[11px] font-medium ${isDark ? 'text-emerald-300' : 'text-emerald-700'}`}>
           Formatted E.164: <span className="font-mono font-bold">{validation.e164}</span>
         </p>
       )}

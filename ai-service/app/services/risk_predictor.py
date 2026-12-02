@@ -1,5 +1,6 @@
 import json
 import math
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -31,6 +32,9 @@ from app.services.eta_predictor import EtaPredictionService
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 RISK_MODEL_PATH = MODELS_DIR / "risk_champion_clf.joblib"
 RISK_METRICS_PATH = MODELS_DIR / "risk_model_metrics.json"
+RUNTIME_MODELS_DIR = Path(tempfile.gettempdir()) / "logitrack_models"
+RUNTIME_RISK_MODEL_PATH = RUNTIME_MODELS_DIR / "risk_champion_clf.joblib"
+RUNTIME_RISK_METRICS_PATH = RUNTIME_MODELS_DIR / "risk_model_metrics.json"
 
 PRIORITY_MAP = {"STANDARD": 0, "EXPRESS": 1, "SAME_DAY": 2}
 RISK_FEATURE_COLUMNS = [
@@ -59,7 +63,6 @@ class RiskPredictionService:
     """
 
     def __init__(self, eta_service: EtaPredictionService) -> None:
-        MODELS_DIR.mkdir(parents=True, exist_ok=True)
         self.eta_service = eta_service
         self.model_version = "gbc-risk-v1.0.0"
         self.pipeline: Optional[Pipeline] = None
@@ -67,14 +70,18 @@ class RiskPredictionService:
         self._load_or_train_initial()
 
     def _load_or_train_initial(self) -> None:
-        if RISK_MODEL_PATH.exists() and RISK_METRICS_PATH.exists():
-            try:
-                self.pipeline = joblib.load(RISK_MODEL_PATH)
-                self.metrics = json.loads(RISK_METRICS_PATH.read_text(encoding="utf-8"))
-                self.model_version = self.metrics.get("champion_version", "gbc-risk-v1.0.0")
-                return
-            except Exception:
-                pass
+        for model_path, metrics_path in (
+            (RUNTIME_RISK_MODEL_PATH, RUNTIME_RISK_METRICS_PATH),
+            (RISK_MODEL_PATH, RISK_METRICS_PATH),
+        ):
+            if model_path.exists() and metrics_path.exists():
+                try:
+                    self.pipeline = joblib.load(model_path)
+                    self.metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+                    self.model_version = self.metrics.get("champion_version", "gbc-risk-v1.0.0")
+                    return
+                except Exception:
+                    pass
         self.train_and_evaluate([])
 
     def _generate_bootstrap_dataset(self, n_samples: int = 1000, seed: int = 101) -> pd.DataFrame:
@@ -233,8 +240,14 @@ class RiskPredictionService:
             "trained_at_utc": datetime.now(timezone.utc).isoformat(),
         }
 
-        joblib.dump(self.pipeline, RISK_MODEL_PATH)
-        RISK_METRICS_PATH.write_text(json.dumps(self.metrics, indent=2), encoding="utf-8")
+        try:
+            MODELS_DIR.mkdir(parents=True, exist_ok=True)
+            joblib.dump(self.pipeline, RISK_MODEL_PATH)
+            RISK_METRICS_PATH.write_text(json.dumps(self.metrics, indent=2), encoding="utf-8")
+        except OSError:
+            RUNTIME_MODELS_DIR.mkdir(parents=True, exist_ok=True)
+            joblib.dump(self.pipeline, RUNTIME_RISK_MODEL_PATH)
+            RUNTIME_RISK_METRICS_PATH.write_text(json.dumps(self.metrics, indent=2), encoding="utf-8")
         return self.metrics
 
     def predict_risk(self, req: PredictRiskRequest) -> PredictRiskResponse:

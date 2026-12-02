@@ -150,6 +150,30 @@ export default function ManagerOverviewView() {
 
   return (
     <div className="space-y-6">
+      {/* Manager Live Fleet Command Strip */}
+      <div className="relative overflow-hidden rounded-2xl border border-cyan-500/20 bg-gradient-to-r from-[#06142c] via-[#0c2347] to-[#07152e] p-4 sm:p-5 text-white shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                Real-Time Dispatch &amp; Predictive AI Risk Operations
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-300">
+              {activeDeliveries} active deliveries monitored • {data.pendingRecommendationsCount ?? 0} AI dispatch recommendations awaiting review
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/manager/live-tracking')}
+            className="rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+          >
+            Open Live Fleet Radar →
+          </button>
+        </div>
+      </div>
+
       {/* 6 Logistics Operations KPI Row */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <StatCard

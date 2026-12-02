@@ -30,7 +30,7 @@ export function DriverHomeView({ dashboard, onAvailabilityChange }) {
   return (
     <div className="space-y-4">
       {/* Duty & Availability Card */}
-      <div className="card-surface p-4 flex items-center justify-between gap-3">
+      <div className="card-surface p-4 flex items-center justify-between gap-3 border-l-4 border-l-blue-600 shadow-sm">
         <div>
           <p className="text-xs text-slate-500">Current Dispatch Status</p>
           <div className="mt-1 flex items-center gap-2">
@@ -45,9 +45,9 @@ export function DriverHomeView({ dashboard, onAvailabilityChange }) {
                 key={mode}
                 type="button"
                 onClick={() => onAvailabilityChange(true, mode)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   dashboard.availability === mode
-                    ? 'bg-blue-600 text-white'
+                    ? 'bg-blue-600 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -60,25 +60,29 @@ export function DriverHomeView({ dashboard, onAvailabilityChange }) {
 
       {/* 2x2 Mobile KPI Grid */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="card-surface p-4 bg-blue-50/40 border-blue-200">
+        <div className="card-surface p-4 bg-gradient-to-br from-blue-50/70 to-white border-blue-200 transition hover:-translate-y-0.5 hover:shadow-md">
           <p className="text-xs font-semibold text-slate-600">Today&apos;s Tasks</p>
           <p className="mt-1 text-2xl font-extrabold text-blue-700">{dashboard.todaysAssigned}</p>
         </div>
-        <div className="card-surface p-4 bg-amber-50/40 border-amber-200">
+        <div className="card-surface p-4 bg-gradient-to-br from-amber-50/70 to-white border-amber-200 transition hover:-translate-y-0.5 hover:shadow-md">
           <p className="text-xs font-semibold text-slate-600">Pending Pickups</p>
           <p className="mt-1 text-2xl font-extrabold text-amber-700">{dashboard.pendingPickups}</p>
         </div>
-        <div className="card-surface p-4 bg-emerald-50/40 border-emerald-200">
+        <div className="card-surface p-4 bg-gradient-to-br from-emerald-50/70 to-white border-emerald-200 transition hover:-translate-y-0.5 hover:shadow-md">
           <p className="text-xs font-semibold text-slate-600">Completed</p>
           <p className="mt-1 text-2xl font-extrabold text-emerald-700">{dashboard.completedDeliveries}</p>
         </div>
-        <div className="card-surface p-4 bg-rose-50/40 border-rose-200">
+        <div className="card-surface p-4 bg-gradient-to-br from-rose-50/70 to-white border-rose-200 transition hover:-translate-y-0.5 hover:shadow-md">
           <p className="text-xs font-semibold text-slate-600">Failed</p>
           <p className="mt-1 text-2xl font-extrabold text-rose-700">{dashboard.failedDeliveries}</p>
         </div>
       </div>
 
-      <button type="button" onClick={() => navigate('/driver/tasks')} className="btn-primary w-full py-3 text-sm">
+      <button
+        type="button"
+        onClick={() => navigate('/driver/tasks')}
+        className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 py-3 text-sm font-extrabold text-white shadow-md transition hover:brightness-110"
+      >
         View Today&apos;s Delivery Tasks ({dashboard.activeTasks?.length || 0}) →
       </button>
 

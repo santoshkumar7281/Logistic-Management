@@ -24,7 +24,7 @@ USER logitrack
 EXPOSE 8080
 
 HEALTHCHECK --interval=20s --timeout=5s --retries=5 \
-  CMD wget -qO- http://localhost:8080/actuator/health || exit 1
+  CMD wget -qO- http://localhost:${PORT:-8080}/actuator/health || exit 1
 
 ENTRYPOINT ["java", "-Duser.timezone=UTC", "-jar", "/app/app.jar"]
 

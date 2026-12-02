@@ -1,12 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Mail, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { authApi } from '../../services/domainServices';
+import LogiTrackLogo from '../../components/landing/LogiTrackLogo';
+import ThreeErrorBoundary from '../../components/three/ThreeErrorBoundary';
 import PhoneCountryInput from '../../components/PhoneCountryInput';
 import { DEFAULT_COUNTRY_CODE, validateAndFormatPhone } from '../../utils/phoneUtils';
 import { extractErrorMessage } from '../../utils/formatters';
+
+const Auth3DBackground = lazy(() => import('../../components/landing/Auth3DBackground'));
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,6 +29,7 @@ export default function RegisterPage() {
   const { register } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
 
   const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE);
   const [form, setForm] = useState({
@@ -23,6 +39,7 @@ export default function RegisterPage() {
     password: '',
     confirmPassword: '',
   });
+  const [showPassword, setShowPassword] = useState(false);
 
   // Real Email OTP Verification State (Gmail SMTP)
   const [otpSent, setOtpSent] = useState(false);
@@ -185,176 +202,268 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 sm:p-6">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xl">
-        <div className="flex items-center gap-2.5 mb-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shrink-0">
-            <Truck className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-extrabold text-slate-900">Create Customer Account</h1>
-            <p className="text-xs text-slate-500">Ship, track, and manage deliveries on LogiTrack</p>
-          </div>
-        </div>
+    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#040b18] text-slate-100">
+      {/* Live 3D Fulfillment & Route Environment */}
+      <ThreeErrorBoundary>
+        <Suspense fallback={null}>
+          <Auth3DBackground variant="register" />
+        </Suspense>
+      </ThreeErrorBoundary>
 
-        {error && (
-          <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-          <div>
-            <label htmlFor="fullName" className="block text-xs font-semibold text-slate-700 mb-1">
-              Full Name
-            </label>
-            <input
-              id="fullName"
-              name="fullName"
-              type="text"
-              value={form.fullName}
-              onChange={handleChange}
-              placeholder="Priya Sharma"
-              className="input-field"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label htmlFor="email" className="block text-xs font-semibold text-slate-700">
-                Email Address
-              </label>
-              {verifiedEmail ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Verified
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  disabled={sendingOtp || cooldownSec > 0}
-                  onClick={handleSendOtp}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700 disabled:text-slate-400"
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  {sendingOtp
-                    ? 'Sending OTP...'
-                    : cooldownSec > 0
-                      ? `Resend OTP in ${cooldownSec}s`
-                      : otpSent
-                        ? 'Resend OTP'
-                        : 'Send OTP'}
-                </button>
-              )}
-            </div>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              value={form.email}
-              onChange={handleChange}
-              placeholder="priya@gmail.com"
-              className="input-field"
-            />
-          </div>
-
-          {/* 6-Digit Email OTP Verification Box (Never displays OTP value) */}
-          {otpSent && !verifiedEmail && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3.5 space-y-2.5">
-              {otpInfo && <p className="text-[11px] font-medium text-slate-700">{otpInfo}</p>}
-
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="register-otp"
-                  aria-label="6-Digit Email OTP"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="Enter 6-digit OTP"
-                  className="input-field font-mono tracking-widest text-center sm:flex-1"
-                />
-                <button
-                  type="button"
-                  disabled={verifyingOtp || otpCode.length !== 6}
-                  onClick={handleVerifyOtp}
-                  className="btn-primary py-2 px-4 text-xs shrink-0"
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-slate-500">
-                <span>Check your Gmail inbox • Valid for 5 minutes</span>
-                <button
-                  type="button"
-                  disabled={sendingOtp || cooldownSec > 0}
-                  onClick={handleSendOtp}
-                  className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700 disabled:text-slate-400"
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  {cooldownSec > 0 ? `Resend (${cooldownSec}s)` : 'Resend Code'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="phone" className="block text-xs font-semibold text-slate-700 mb-1">
-              Mobile Phone
-            </label>
-            <PhoneCountryInput
-              id="phone"
-              countryCode={countryCode}
-              onCountryChange={handleCountryChange}
-              phone={form.phone}
-              onPhoneChange={handlePhoneChange}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="password" className="block text-xs font-semibold text-slate-700 mb-1">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                value={form.password}
-                onChange={handleChange}
-                placeholder="Min 8 characters"
-                className="input-field"
-              />
-            </div>
-            <div>
-              <label htmlFor="confirmPassword" className="block text-xs font-semibold text-slate-700 mb-1">
-                Confirm Password
-              </label>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                value={form.confirmPassword}
-                onChange={handleChange}
-                placeholder="Re-enter password"
-                className="input-field"
-              />
-            </div>
-          </div>
-
-          <button type="submit" disabled={submitting} className="btn-primary w-full mt-2">
-            {submitting ? 'Creating Account...' : 'Register'}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-xs text-slate-600">
-          Already have an account?{' '}
-          <Link to="/login" className="font-bold text-blue-600 hover:text-blue-700">
-            Sign in
+      {/* Top Navigation */}
+      <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <Link to="/" aria-label="LogiTrack Home">
+          <LogiTrackLogo />
+        </Link>
+        <div className="flex items-center gap-2.5 text-xs">
+          <Link
+            to="/"
+            className="lt-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 font-semibold text-slate-200 transition hover:border-cyan-300/60 hover:text-cyan-200"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Home
           </Link>
-        </p>
+          <Link
+            to="/login"
+            className="lt-glass-pill rounded-full px-4 py-2 font-bold text-white transition hover:border-cyan-300/60 hover:text-cyan-200"
+          >
+            Login
+          </Link>
+        </div>
+      </header>
+
+      {/* Main Split Showcase + Glassmorphism Registration Card */}
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center gap-10 px-4 py-6 sm:px-6 lg:flex-row lg:justify-between lg:px-8">
+        {/* Left Value Highlight (Desktop) */}
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, x: -22 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="hidden max-w-md space-y-5 lg:block"
+        >
+          <div className="lt-glass-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-cyan-300">
+            <Sparkles className="h-3.5 w-3.5" /> Verified Customer Onboarding
+          </div>
+          <h2 className="text-4xl font-extrabold leading-tight tracking-tight text-white">
+            Start Shipping with{' '}
+            <span className="bg-gradient-to-r from-cyan-300 to-blue-500 bg-clip-text text-transparent">
+              Smart GPS &amp; AI ETA
+            </span>
+          </h2>
+          <p className="text-sm leading-relaxed text-slate-300">
+            Create your Customer account with real Gmail 6-digit OTP verification to unlock 6-digit
+            India PIN auto-fill, interactive map pin booking, Razorpay Checkout, and live driver
+            tracking.
+          </p>
+          <ul className="space-y-2.5 text-xs text-slate-300">
+            {[
+              'One-click "Use My Current Location" pickup detection',
+              'Multi-post-office 6-digit India PIN auto-fill',
+              'Razorpay Online & Cash on Delivery options',
+              'Doorstep OTP + Proof-of-Delivery security',
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-400" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </motion.div>
+
+        {/* Right 3D Glassmorphism Registration Form Card */}
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 20, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-md"
+        >
+          <div className="lt-auth-card lt-glow-border rounded-3xl p-6 sm:p-8">
+            <div className="mb-4">
+              <h1 className="text-xl font-extrabold text-white">Create Customer Account</h1>
+              <p className="mt-1 text-xs text-slate-400">
+                Ship, track, and manage deliveries on LogiTrack
+              </p>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-4 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-200"
+              >
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+              <div>
+                <label htmlFor="fullName" className="mb-1 block text-xs font-semibold text-slate-200">
+                  Full Name
+                </label>
+                <input
+                  id="fullName"
+                  name="fullName"
+                  type="text"
+                  value={form.fullName}
+                  onChange={handleChange}
+                  placeholder="Priya Sharma"
+                  className="lt-input-dark"
+                />
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label htmlFor="email" className="block text-xs font-semibold text-slate-200">
+                    Email Address
+                  </label>
+                  {verifiedEmail ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Verified
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={sendingOtp || cooldownSec > 0}
+                      onClick={handleSendOtp}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-cyan-300 hover:text-cyan-200 disabled:text-slate-500"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      {sendingOtp
+                        ? 'Sending OTP...'
+                        : cooldownSec > 0
+                          ? `Resend OTP in ${cooldownSec}s`
+                          : otpSent
+                            ? 'Resend OTP'
+                            : 'Send OTP'}
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  placeholder="priya@gmail.com"
+                  className="lt-input-dark"
+                />
+              </div>
+
+              {/* 6-Digit Email OTP Verification Box (Never displays OTP value) */}
+              {otpSent && !verifiedEmail && (
+                <div className="space-y-2.5 rounded-xl border border-cyan-400/35 bg-cyan-950/35 p-3.5">
+                  {otpInfo && <p className="text-[11px] font-medium text-cyan-100">{otpInfo}</p>}
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      id="register-otp"
+                      aria-label="6-Digit Email OTP"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit OTP"
+                      className="lt-input-dark text-center font-mono tracking-widest sm:flex-1"
+                    />
+                    <button
+                      type="button"
+                      disabled={verifyingOtp || otpCode.length !== 6}
+                      onClick={handleVerifyOtp}
+                      className="lt-btn-electric shrink-0 px-4 py-2 text-xs"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] text-slate-300">
+                    <span>Check your Gmail inbox • Valid for 5 minutes</span>
+                    <button
+                      type="button"
+                      disabled={sendingOtp || cooldownSec > 0}
+                      onClick={handleSendOtp}
+                      className="inline-flex items-center gap-1 font-semibold text-cyan-300 hover:text-cyan-200 disabled:text-slate-500"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      {cooldownSec > 0 ? `Resend (${cooldownSec}s)` : 'Resend Code'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="phone" className="mb-1 block text-xs font-semibold text-slate-200">
+                  Mobile Phone
+                </label>
+                <PhoneCountryInput
+                  id="phone"
+                  theme="dark"
+                  countryCode={countryCode}
+                  onCountryChange={handleCountryChange}
+                  phone={form.phone}
+                  onPhoneChange={handlePhoneChange}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label htmlFor="password" className="block text-xs font-semibold text-slate-200">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      aria-label={showPassword ? 'Hide characters' : 'Show characters'}
+                      className="text-slate-400 hover:text-cyan-300"
+                    >
+                      {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={form.password}
+                    onChange={handleChange}
+                    placeholder="Min 8 characters"
+                    className="lt-input-dark"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="confirmPassword" className="mb-1 block text-xs font-semibold text-slate-200">
+                    Confirm Password
+                  </label>
+                  <input
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type={showPassword ? 'text' : 'password'}
+                    value={form.confirmPassword}
+                    onChange={handleChange}
+                    placeholder="Re-enter password"
+                    className="lt-input-dark"
+                  />
+                </div>
+              </div>
+
+              <button type="submit" disabled={submitting} className="lt-btn-electric mt-2 w-full py-3">
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Creating Account...
+                  </>
+                ) : (
+                  'Register'
+                )}
+              </button>
+            </form>
+
+            <p className="mt-5 border-t border-slate-800 pt-4 text-center text-xs text-slate-400">
+              Already have an account?{' '}
+              <Link to="/login" className="font-bold text-cyan-300 hover:text-cyan-200">
+                Sign in
+              </Link>
+            </p>
+          </div>
+        </motion.div>
       </div>
     </div>
   );

@@ -153,21 +153,27 @@ export function CustomerOverviewView() {
       </div>
 
       {/* Smart GPS & India PIN Code Banner */}
-      <div className="card-surface p-4 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-emerald-50/80 via-white to-blue-50/80">
-        <div className="space-y-0.5">
-          <p className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-            <Crosshair className="h-4 w-4 text-emerald-600" />
+      <div className="relative overflow-hidden rounded-2xl border border-cyan-500/25 bg-gradient-to-r from-[#07152e] via-[#0c2246] to-[#071730] p-5 text-white shadow-lg flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <p className="text-xs font-extrabold text-white flex items-center gap-1.5">
+            <Crosshair className="h-4 w-4 text-cyan-400" />
             Smart GPS Pickup &amp; 6-Digit India PIN Code Auto-Fill
           </p>
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[11px] text-slate-300">
             Detect your current pickup location automatically, select post offices by PIN code, and confirm destinations on an interactive map.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/customer/addresses" className="btn-secondary py-2 px-3 text-xs">
-            <MapPin className="h-3.5 w-3.5" /> Manage Smart Addresses
+          <Link
+            to="/customer/addresses"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+          >
+            <MapPin className="h-3.5 w-3.5 text-cyan-300" /> Manage Smart Addresses
           </Link>
-          <Link to="/customer/create" className="btn-primary py-2 px-3.5 text-xs">
+          <Link
+            to="/customer/create"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-400 px-3.5 py-2 text-xs font-extrabold text-white shadow-[0_0_20px_rgba(56,189,248,0.4)] transition hover:brightness-110"
+          >
             <Crosshair className="h-3.5 w-3.5" /> Book with GPS &amp; PIN Auto-Fill
           </Link>
         </div>

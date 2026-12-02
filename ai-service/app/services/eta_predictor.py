@@ -1,5 +1,6 @@
 import json
 import math
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -19,6 +20,9 @@ from app.schemas.ai_schemas import HistoricalDeliverySample, PredictEtaRequest, 
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 CHAMPION_MODEL_PATH = MODELS_DIR / "eta_champion_gbr.joblib"
 METRICS_JSON_PATH = MODELS_DIR / "model_metrics.json"
+RUNTIME_MODELS_DIR = Path(tempfile.gettempdir()) / "logitrack_models"
+RUNTIME_CHAMPION_MODEL_PATH = RUNTIME_MODELS_DIR / "eta_champion_gbr.joblib"
+RUNTIME_METRICS_JSON_PATH = RUNTIME_MODELS_DIR / "model_metrics.json"
 
 PRIORITY_MAP = {"STANDARD": 0, "EXPRESS": 1, "SAME_DAY": 2}
 FEATURE_COLUMNS = [
@@ -43,21 +47,24 @@ class EtaPredictionService:
     """
 
     def __init__(self) -> None:
-        MODELS_DIR.mkdir(parents=True, exist_ok=True)
         self.model_version = "gbr-v1.0.0"
         self.pipeline: Optional[Pipeline] = None
         self.metrics: Dict = {}
         self._load_or_train_initial()
 
     def _load_or_train_initial(self) -> None:
-        if CHAMPION_MODEL_PATH.exists() and METRICS_JSON_PATH.exists():
-            try:
-                self.pipeline = joblib.load(CHAMPION_MODEL_PATH)
-                self.metrics = json.loads(METRICS_JSON_PATH.read_text(encoding="utf-8"))
-                self.model_version = self.metrics.get("champion_version", "gbr-v1.0.0")
-                return
-            except Exception:
-                pass
+        for model_path, metrics_path in (
+            (RUNTIME_CHAMPION_MODEL_PATH, RUNTIME_METRICS_JSON_PATH),
+            (CHAMPION_MODEL_PATH, METRICS_JSON_PATH),
+        ):
+            if model_path.exists() and metrics_path.exists():
+                try:
+                    self.pipeline = joblib.load(model_path)
+                    self.metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+                    self.model_version = self.metrics.get("champion_version", "gbr-v1.0.0")
+                    return
+                except Exception:
+                    pass
         self.train_and_evaluate([])
 
     def _generate_historical_dataset(self, n_samples: int = 900, seed: int = 42) -> pd.DataFrame:
@@ -216,8 +223,14 @@ class EtaPredictionService:
             "trained_at_utc": datetime.now(timezone.utc).isoformat(),
         }
 
-        joblib.dump(self.pipeline, CHAMPION_MODEL_PATH)
-        METRICS_JSON_PATH.write_text(json.dumps(self.metrics, indent=2), encoding="utf-8")
+        try:
+            MODELS_DIR.mkdir(parents=True, exist_ok=True)
+            joblib.dump(self.pipeline, CHAMPION_MODEL_PATH)
+            METRICS_JSON_PATH.write_text(json.dumps(self.metrics, indent=2), encoding="utf-8")
+        except OSError:
+            RUNTIME_MODELS_DIR.mkdir(parents=True, exist_ok=True)
+            joblib.dump(self.pipeline, RUNTIME_CHAMPION_MODEL_PATH)
+            RUNTIME_METRICS_JSON_PATH.write_text(json.dumps(self.metrics, indent=2), encoding="utf-8")
         return self.metrics
 
     def predict(self, req: PredictEtaRequest) -> PredictEtaResponse:

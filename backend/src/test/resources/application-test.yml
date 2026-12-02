@@ -27,6 +27,8 @@ app:
   ai:
     base-url: http://localhost:18089
     api-key: test-ai-key
+    connect-timeout-ms: 1500
+    read-timeout-ms: 2500
   upload:
     dir: ./target/test-uploads
   mail:

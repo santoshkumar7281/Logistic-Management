@@ -88,6 +88,27 @@ export default function AdminOverviewView() {
 
   return (
     <div className="space-y-6">
+      {/* Executive Command Strip */}
+      <div className="relative overflow-hidden rounded-2xl border border-cyan-500/20 bg-gradient-to-r from-[#07152e] via-[#0b1f42] to-[#08152d] p-5 text-white shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+              Enterprise Operations Telemetry
+            </span>
+            <h2 className="mt-2 text-base font-extrabold tracking-tight sm:text-lg">
+              Platform-Wide Fleet, Shipment &amp; Revenue Overview
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={handleQuickReport}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(56,189,248,0.35)] transition hover:brightness-110"
+          >
+            <FileDown className="h-4 w-4" /> Export Executive PDF
+          </button>
+        </div>
+      </div>
+
       {/* Row 1 KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

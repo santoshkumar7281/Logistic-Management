@@ -4,6 +4,14 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     background-color: #f4f7fb;
@@ -35,5 +43,109 @@
 .leaflet-top,
 .leaflet-bottom {
   z-index: 20 !important;
+}
+
+/* Futuristic 3D Landing Page Glassmorphism & Motion Utilities */
+.lt-glass-panel {
+  background: linear-gradient(145deg, rgba(13, 27, 54, 0.76), rgba(6, 13, 28, 0.86));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  box-shadow: 0 20px 50px -15px rgba(2, 8, 23, 0.8), inset 0 1px 0 0 rgba(148, 219, 255, 0.14);
+}
+
+.lt-glass-pill {
+  background: rgba(10, 22, 46, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+}
+
+.lt-grid-backdrop {
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@keyframes ltPulseFlow {
+  0% {
+    stroke-dashoffset: 120;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ltFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.lt-animate-dash {
+  stroke-dasharray: 8 8;
+  animation: ltPulseFlow 4.5s linear infinite;
+}
+
+.lt-float-card {
+  animation: ltFloatSlow 5.5s ease-in-out infinite;
+}
+
+/* 3D Perspective & Auth Dark Glass Form Controls */
+.lt-perspective {
+  perspective: 1200px;
+}
+
+.lt-tilt-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.lt-glow-border {
+  position: relative;
+}
+
+.lt-glow-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.42), rgba(37, 99, 235, 0.16), rgba(56, 189, 248, 0.42));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.lt-auth-card {
+  background: linear-gradient(155deg, rgba(9, 20, 42, 0.84), rgba(4, 11, 24, 0.92));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  box-shadow: 0 28px 70px -15px rgba(2, 8, 23, 0.92), 0 0 42px -12px rgba(14, 165, 233, 0.28);
+}
+
+.lt-input-dark {
+  @apply w-full rounded-xl border border-slate-700/80 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 transition duration-200 focus:border-cyan-400 focus:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-cyan-400/25;
+}
+
+.lt-btn-electric {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-400 px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_0_26px_rgba(56,189,248,0.42)] transition duration-200 hover:scale-[1.01] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-cyan-400/50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-animate-dash,
+  .lt-float-card {
+    animation: none !important;
+  }
+  .lt-tilt-card {
+    transform: none !important;
+  }
 }
 

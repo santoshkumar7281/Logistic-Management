@@ -45,17 +45,22 @@ public class AiGatewayService {
     public AiGatewayService(
             @Value("${app.ai.base-url:http://localhost:8000}") String aiBaseUrl,
             @Value("${app.ai.api-key:dev-internal-ai-key-logitrack-2026}") String aiApiKey,
+            @Value("${app.ai.connect-timeout-ms:5000}") int connectTimeoutMs,
+            @Value("${app.ai.read-timeout-ms:12000}") int readTimeoutMs,
             PricingAndGeoService geoService,
             ShipmentRepository shipmentRepository,
             DriverProfileRepository driverProfileRepository,
             DriverAssignmentRepository assignmentRepository,
             ObjectMapper objectMapper
     ) {
+        String normalizedBaseUrl = (aiBaseUrl != null && !aiBaseUrl.isBlank())
+                ? aiBaseUrl.trim().replaceAll("/+$", "")
+                : "http://localhost:8000";
         SimpleClientHttpRequestFactory rf = new SimpleClientHttpRequestFactory();
-        rf.setConnectTimeout(2500);
-        rf.setReadTimeout(4500);
+        rf.setConnectTimeout(connectTimeoutMs);
+        rf.setReadTimeout(readTimeoutMs);
         this.restClient = RestClient.builder()
-                .baseUrl(aiBaseUrl)
+                .baseUrl(normalizedBaseUrl)
                 .requestFactory(rf)
                 .build();
         this.aiApiKey = aiApiKey;
