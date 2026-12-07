@@ -17,7 +17,39 @@ public class LogiTrackApplication {
         System.setProperty("java.net.preferIPv4Stack", "true");
         System.setProperty("java.net.preferIPv4Addresses", "true");
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+        configureCloudRuntimeDefaults();
         SpringApplication.run(LogiTrackApplication.class, args);
+    }
+
+    private static void configureCloudRuntimeDefaults() {
+        boolean isVercel = "1".equals(System.getenv("VERCEL")) || System.getenv("VERCEL_ENV") != null;
+        boolean isRender = "true".equalsIgnoreCase(System.getenv("RENDER")) || System.getenv("RENDER_SERVICE_ID") != null;
+        if (!isVercel && !isRender) {
+            return;
+        }
+
+        // Vercel Container Runtime routes to port 80 by default when PORT is unset
+        String portEnv = System.getenv("PORT");
+        if (isVercel && (portEnv == null || portEnv.isBlank()) && System.getProperty("server.port") == null) {
+            System.setProperty("server.port", "80");
+        }
+
+        // Cloud containers have no local MySQL on localhost:3306; fall back cleanly to h2demo
+        // whenever no remote DB_HOST is configured.
+        String dbHost = System.getenv("DB_HOST");
+        boolean noRemoteDb = dbHost == null || dbHost.isBlank()
+                || "localhost".equalsIgnoreCase(dbHost.trim())
+                || "127.0.0.1".equals(dbHost.trim());
+        if (noRemoteDb && System.getProperty("spring.profiles.active") == null) {
+            System.setProperty("spring.profiles.active", "h2demo");
+        }
+
+        // Ensure uploads land in a writable ephemeral directory on cloud containers
+        String uploadDir = System.getenv("FILE_UPLOAD_DIR");
+        if ((uploadDir == null || uploadDir.isBlank() || uploadDir.startsWith("./"))
+                && System.getProperty("app.upload.dir") == null) {
+            System.setProperty("app.upload.dir", "/tmp/uploads");
+        }
     }
 
     @PostConstruct
