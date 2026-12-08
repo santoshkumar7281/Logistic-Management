@@ -11,8 +11,6 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
-        temp:
-          use_jdbc_metadata_defaults: false
   flyway:
     enabled: false
 
