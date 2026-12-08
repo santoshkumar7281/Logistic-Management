@@ -84,7 +84,7 @@ public class AiGatewayService {
                 return remote;
             }
         } catch (Exception ex) {
-            log.debug("FastAPI ETA service unreachable ({}); using local fallback regressor.", ex.getMessage());
+            log.warn("FastAPI ETA service unreachable ({}); using local fallback regressor.", ex.getMessage());
         }
         return fallbackPredictEta(request);
     }
@@ -221,7 +221,7 @@ public class AiGatewayService {
     }
 
     private AiOptimizeRouteResponse fallbackOptimizeRoute(AiOptimizeRouteRequest req) {
-        List<AiWaypointDto> waypoints = new ArrayList<>(req.waypoints());
+        List<AiWaypointDto> waypoints = req.waypoints() != null ? new ArrayList<>(req.waypoints()) : new ArrayList<>();
         if (waypoints.isEmpty()) {
             return new AiOptimizeRouteResponse(List.of(), 0, 0, 0, 0, 0, "EMPTY", "[]");
         }

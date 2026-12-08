@@ -225,6 +225,7 @@ public class DeliveryRiskService {
     }
 
     public Map<String, Object> getRiskModelMetrics() {
+        String fallbackReason = "unreachable";
         try {
             Map<String, Object> remote = restClient.get()
                     .uri("/api/v1/ai/risk-metrics")
@@ -235,12 +236,14 @@ public class DeliveryRiskService {
                 return remote;
             }
         } catch (Exception ex) {
-            log.debug("Unable to fetch live FastAPI risk metrics: {}", ex.getMessage());
+            fallbackReason = ex.getClass().getSimpleName();
+            log.warn("Unable to fetch live FastAPI risk metrics ({}): {}", fallbackReason, ex.getMessage());
         }
         return Map.of(
                 "champion_model", "fallback-java-risk-heuristic",
                 "data_source", "JAVA_FALLBACK_MODE",
                 "uses_live_traffic_or_weather_api", false,
+                "fallback_reason", fallbackReason,
                 "note", "Start Python FastAPI on :8000 to inspect Scikit-learn ROC-AUC & F1 metrics."
         );
     }

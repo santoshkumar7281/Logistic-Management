@@ -66,14 +66,20 @@ public class H2DemoDataInitializer {
             saveSetting(settingRepo, "MULTIPLIER_SAME_DAY", "1.85", "PRICING", "Same-day tier multiplier");
             saveSetting(settingRepo, "CURRENCY_CODE", "INR", "GENERAL", "Currency code");
 
-            User admin = createUser(userRepo, "Rajesh Verma", "admin@logitrack.com", "+91-9810010001", encoder.encode("Admin@123"), Role.ADMIN);
-            User mgr = createUser(userRepo, "Vikram Malhotra", "manager@logitrack.com", "+91-9810020001", encoder.encode("Manager@123"), Role.MANAGER);
-            User drv1 = createUser(userRepo, "David Kumar", "david.driver@logitrack.com", "+91-9810030001", encoder.encode("Driver@123"), Role.DRIVER);
-            User drv2 = createUser(userRepo, "Arjun Singh", "arjun.driver@logitrack.com", "+91-9810030002", encoder.encode("Driver@123"), Role.DRIVER);
-            User drv3 = createUser(userRepo, "Mohammed Irfan", "irfan.driver@logitrack.com", "+91-9810030003", encoder.encode("Driver@123"), Role.DRIVER);
-            User cust1 = createUser(userRepo, "Priya Sharma", "priya.sharma@example.com", "+91-9820040001", encoder.encode("Customer@123"), Role.CUSTOMER);
-            User cust2 = createUser(userRepo, "Amitabh Gupta", "amit.gupta@example.com", "+91-9820040002", encoder.encode("Customer@123"), Role.CUSTOMER);
-            User cust3 = createUser(userRepo, "Sneha Iyer", "sneha.iyer@example.com", "+91-9820040003", encoder.encode("Customer@123"), Role.CUSTOMER);
+            // Pre-computed BCrypt(12) hashes (matching V3__seed_sample_data.sql) cut ~8-10s off cloud cold starts
+            final String adminHash = "$2a$12$QFk1DIShk3cItAidZMwd7uut8RHt0nFGgzQ0r9nLJ9.isVv0Soe1i";
+            final String managerHash = "$2a$12$VYUKB1dcNAB2eQYThxq/9uVChTkvt7nnzB2FMZhrp/yCvLF1b5Noe";
+            final String driverHash = "$2a$12$MzA0xPGZC51xo/uNgKNdiemYPuvHWVdqj.q5/f.7I/M3m.OP.reDi";
+            final String customerHash = "$2a$12$4Np/8cNTSz2eeg7DkFvUMuxIBWt07AUuU.fUtHt2n2hQfU/Chww5G";
+
+            User admin = createUser(userRepo, "Rajesh Verma", "admin@logitrack.com", "+91-9810010001", adminHash, Role.ADMIN);
+            User mgr = createUser(userRepo, "Vikram Malhotra", "manager@logitrack.com", "+91-9810020001", managerHash, Role.MANAGER);
+            User drv1 = createUser(userRepo, "David Kumar", "david.driver@logitrack.com", "+91-9810030001", driverHash, Role.DRIVER);
+            User drv2 = createUser(userRepo, "Arjun Singh", "arjun.driver@logitrack.com", "+91-9810030002", driverHash, Role.DRIVER);
+            User drv3 = createUser(userRepo, "Mohammed Irfan", "irfan.driver@logitrack.com", "+91-9810030003", driverHash, Role.DRIVER);
+            User cust1 = createUser(userRepo, "Priya Sharma", "priya.sharma@example.com", "+91-9820040001", customerHash, Role.CUSTOMER);
+            User cust2 = createUser(userRepo, "Amitabh Gupta", "amit.gupta@example.com", "+91-9820040002", customerHash, Role.CUSTOMER);
+            User cust3 = createUser(userRepo, "Sneha Iyer", "sneha.iyer@example.com", "+91-9820040003", customerHash, Role.CUSTOMER);
 
             Vehicle v1 = createVehicle(vehicleRepo, "UP16AB4821", VehicleType.VAN, "850.00", "Maruti Suzuki Eeco Cargo", VehicleStatus.IN_USE);
             Vehicle v2 = createVehicle(vehicleRepo, "DL01CA9034", VehicleType.BIKE, "35.00", "Bajaj Pulsar 150 Courier", VehicleStatus.AVAILABLE);

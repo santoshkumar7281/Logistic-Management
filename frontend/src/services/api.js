@@ -139,9 +139,26 @@ api.interceptors.response.use(
       }
     }
 
+    // Automatic single retry for cloud container cold-start gateway errors (502/503/504)
+    const isTransientGatewayError = status === 502 || status === 503 || status === 504;
+    if (isTransientGatewayError && originalRequest && !originalRequest._coldStartRetry) {
+      originalRequest._coldStartRetry = true;
+      await new Promise((resolve) => setTimeout(resolve, 1800));
+      return api(originalRequest);
+    }
+
     return Promise.reject(error);
   }
 );
+
+let backendWarmedUp = false;
+export function warmUpBackend() {
+  if (backendWarmedUp || import.meta.env.MODE === 'test' || typeof fetch !== 'function') {
+    return;
+  }
+  backendWarmedUp = true;
+  fetch(`${API_BASE_URL}/tracking/LT100312`, { method: 'GET', credentials: 'omit' }).catch(() => {});
+}
 
 export function clearStoredSession() {
   localStorage.removeItem(TOKEN_KEYS.ACCESS);

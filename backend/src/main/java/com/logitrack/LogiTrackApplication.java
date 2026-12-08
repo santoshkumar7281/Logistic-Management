@@ -14,18 +14,20 @@ import java.util.TimeZone;
 public class LogiTrackApplication {
 
     public static void main(String[] args) {
-        System.setProperty("java.net.preferIPv4Stack", "true");
-        System.setProperty("java.net.preferIPv4Addresses", "true");
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-        configureCloudRuntimeDefaults();
+        boolean isCloud = configureCloudRuntimeDefaults();
+        if (!isCloud) {
+            System.setProperty("java.net.preferIPv4Stack", "true");
+            System.setProperty("java.net.preferIPv4Addresses", "true");
+        }
         SpringApplication.run(LogiTrackApplication.class, args);
     }
 
-    private static void configureCloudRuntimeDefaults() {
+    private static boolean configureCloudRuntimeDefaults() {
         boolean isVercel = "1".equals(System.getenv("VERCEL")) || System.getenv("VERCEL_ENV") != null;
         boolean isRender = "true".equalsIgnoreCase(System.getenv("RENDER")) || System.getenv("RENDER_SERVICE_ID") != null;
         if (!isVercel && !isRender) {
-            return;
+            return false;
         }
 
         // Vercel Container Runtime routes to port 80 by default when PORT is unset
@@ -50,6 +52,7 @@ public class LogiTrackApplication {
                 && System.getProperty("app.upload.dir") == null) {
             System.setProperty("app.upload.dir", "/tmp/uploads");
         }
+        return true;
     }
 
     @PostConstruct

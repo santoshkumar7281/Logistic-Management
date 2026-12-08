@@ -72,8 +72,8 @@ app:
   ai:
     base-url: ${AI_SERVICE_URL:http://localhost:8000}
     api-key: ${AI_INTERNAL_API_KEY:dev-internal-ai-key-logitrack-2026}
-    connect-timeout-ms: ${AI_CONNECT_TIMEOUT_MS:5000}
-    read-timeout-ms: ${AI_READ_TIMEOUT_MS:12000}
+    connect-timeout-ms: ${AI_CONNECT_TIMEOUT_MS:10000}
+    read-timeout-ms: ${AI_READ_TIMEOUT_MS:25000}
   upload:
     dir: ${FILE_UPLOAD_DIR:./uploads}
   mail:
